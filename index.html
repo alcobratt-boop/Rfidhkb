@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>حاسبة الكهرباء الشاملة - عُمان</title>
+    <style>
+        :root { --primary: #2c3e50; --success: #27ae60; --danger: #e74c3c; }
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f8f9fa; padding: 15px; color: var(--primary); }
+        .container { max-width: 450px; margin: auto; background: white; padding: 20px; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        h2 { text-align: center; color: var(--primary); margin-bottom: 5px; }
+        .sub-title { text-align: center; font-size: 12px; color: #7f8c8d; margin-bottom: 20px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input, select { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
+        .row { display: flex; gap: 10px; }
+        .checkbox-group { display: flex; align-items: center; gap: 10px; background: #f0f4f8; padding: 10px; border-radius: 8px; margin-top: 10px; }
+        input[type="checkbox"] { width: auto; cursor: pointer; }
+        button { width: 100%; padding: 15px; background-color: var(--success); color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 18px; font-weight: bold; margin-top: 15px; }
+        .result-box { margin-top: 20px; padding: 15px; border-radius: 10px; background: #f9f9f9; border-right: 5px solid var(--success); display: none; }
+        .result-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed #eee; }
+        .total { color: var(--danger); font-size: 20px; font-weight: bold; border-bottom: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>حاسبة الكهرباء</h2>
+    <p class="sub-title">تحديث صيف 2026 - سلطنة عُمان</p>
+    
+    <div class="row">
+        <div class="form-group">
+            <label>القراءة السابقة:</label>
+            <input type="number" id="prev" placeholder="0">
+        </div>
+        <div class="form-group">
+            <label>القراءة الحالية:</label>
+            <input type="number" id="curr" placeholder="0">
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label>شهر الفاتورة:</label>
+        <select id="month">
+            <option value="1">يناير</option><option value="2">فبراير</option><option value="3">مارس</option>
+            <option value="4">أبريل</option><option value="5">مايو (تخفيض)</option><option value="6">يونيو (تخفيض)</option>
+            <option value="7">يوليو (تخفيض)</option><option value="8">أغسطس (تخفيض)</option><option value="9">سبتمبر</option>
+            <option value="10">أكتوبر</option><option value="11">نوفمبر</option><option value="12">ديسمبر</option>
+        </select>
+    </div>
+
+    <div class="checkbox-group">
+        <input type="checkbox" id="isSupported" checked>
+        <label for="isSupported">تفعيل الدعم الحكومي (حساب مواطن)</label>
+    </div>
+
+    <button onclick="calculate()">احسب الفاتورة</button>
+
+    <div id="resBox" class="result-box">
+        <div class="result-item"><span>الاستهلاك الفعلي:</span> <span id="outUsage">0</span> ك.و</div>
+        <div class="result-item"><span>التكلفة قبل الخصم:</span> <span id="outBase">0</span></div>
+        <div id="discountDiv" class="result-item" style="color: var(--success);"><span>قيمة دعم الصيف:</span> <span id="outDiscount">0</span></div>
+        <div class="result-item total"><span>المبلغ المطلوب:</span> <span id="outTotal">0</span></div>
+    </div>
+</div>
+
+<script>
+function calculate() {
+    const p = parseFloat(document.getElementById('prev').value) || 0;
+    const c = parseFloat(document.getElementById('curr').value) || 0;
+    const m = parseInt(document.getElementById('month').value);
+    const isSupported = document.getElementById('isSupported').checked;
+    
+    const usage = c - p;
+    if (usage < 0) { alert("القراءة الحالية أقل من السابقة!"); return; }
+
+    let baseRate, step2, step3;
+    
+    if (isSupported) {
+        // تعرفة الحساب الأساسي المدعوم
+        baseRate = 14; step2 = 18; step3 = 32;
+    } else {
+        // تعرفة الحساب الإضافي (غير المدعوم)
+        baseRate = 22; step2 = 25; step3 = 32;
+    }
+
+    // حساب المبلغ الأساسي بالبيسة
+    let cost = 0;
+    if (usage <= 4000) cost = usage * baseRate;
+    else if (usage <= 6000) cost = (4000 * baseRate) + ((usage - 4000) * step2);
+    else cost = (4000 * baseRate) + (2000 * step2) + ((usage - 6000) * step3);
+
+    // حساب تخفيض الصيف للمدعون فقط
+    let discount = 0;
+    if (isSupported) {
+        if (m === 5) discount = (usage <= 4000) ? 0.15 : (usage <= 6000) ? 0.10 : 0.05;
+        else if (m >= 6 && m <= 8) discount = (usage <= 4000) ? 0.20 : (usage <= 6000) ? 0.15 : 0.10;
+    }
+
+    let finalBaisa = cost * (1 - discount);
+    
+    // الضريبة: 0% في الصيف للمدعوم، 5% للبقية
+    let vat = (isSupported && m >= 5 && m <= 8) ? 0 : 0.05;
+    let finalOMR = (finalBaisa / 1000) * (1 + vat);
+
+    // العرض
+    document.getElementById('resBox').style.display = 'block';
+    document.getElementById('outUsage').innerText = usage;
+    document.getElementById('outBase').innerText = ((cost / 1000) * (1 + vat)).toFixed(3) + " ر.ع";
+    document.getElementById('outDiscount').innerText = "-" + ((cost * discount) / 1000).toFixed(3) + " ر.ع";
+    document.getElementById('outTotal').innerText = finalOMR.toFixed(3) + " ر.ع";
+}
+</script>
+</body>
+</html>
